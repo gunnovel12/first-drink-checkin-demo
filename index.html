@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Real-time event check-in web app with role-based access, privacy-first data handling and Google Sheets export. Portfolio demo with fictional data.">
+  <title>First Drink · Event check-in (portfolio demo)</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="locked">
+  <header class="top">
+    <div>
+      <h1>First Drink · เช็คชื่อ</h1>
+      <p id="status" class="status"><span class="dot"></span><span id="statusText">กำลังเชื่อมต่อ…</span></p>
+    </div>
+    <span class="lang-switch" role="group" aria-label="Language"><button type="button" data-set-lang="th">ไทย</button><button type="button" data-set-lang="en">EN</button></span>
+    <div class="top-actions">
+      <button id="shareBtn" type="button">คัดลอกลิงก์</button>
+      <button id="exportBtn" type="button" hidden title="เขียนข้อมูลล่าสุดลง Google Sheet ใน Drive ของคุณ">ส่งออก Google Sheet</button>
+      <label class="button" id="importLabel" hidden>นำเข้า .xlsx<input id="importFile" type="file" accept=".xlsx" hidden></label>
+      <span id="whoami" class="whoami"></span>
+      <button id="resetDemo" type="button" class="ghost" title="ล้างการเปลี่ยนแปลงทั้งหมด">รีเซ็ตเดโม</button>
+      <button id="logoutBtn" type="button" class="ghost">ออกจากระบบ</button>
+    </div>
+  </header>
+
+  <details class="about card" open>
+    <summary>
+      <span class="about-badge">Portfolio demo</span>
+      <b class="only-en">About this project</b><b class="only-th">เกี่ยวกับโปรเจกต์นี้</b>
+      <span class="muted small only-en">· tap to hide/show</span><span class="muted small only-th">· แตะเพื่อซ่อน/แสดง</span>
+    </summary>
+    <div class="only-en">
+    <p class="about-lead">
+      A real-time check-in web app built for <b>First Drink</b>, a university freshmen event with 120+ participants.
+      Staff on several phones tick people in and out, and every device sees the change instantly.
+      The goal: no one leaves the event unaccounted for, and people who need extra care are easy to spot.
+    </p>
+    <p class="muted small"><b>Everyone in this demo is fictional.</b></p>
+    <div class="about-grid">
+      <div>
+        <h3>What it does</h3>
+        <ul>
+          <li>Live list shared by all staff devices: arrived / on the way home / home</li>
+          <li>Search and filters by drink level, allergy or watch-list, stay zone, gender, status</li>
+          <li>Colour-coded ID per person, e.g. <code>AR1M-007</code> (allergy · drink level · stay zone · gender · number)</li>
+          <li>Dorm names sorted into zones around the campus from a map boundary, with staff overrides</li>
+          <li>Live counters, pie charts and a user manual (Thai / English)</li>
+          <li>One-click export to a formatted Google Sheet as an offline backup</li>
+          <li>Import from the Google Forms .xlsx, parsed in the browser</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Privacy and security by design</h3>
+        <ul>
+          <li>Google Sign-In; only emails approved by the admin can read anything</li>
+          <li>Firestore security rules enforce roles, field whitelists and value types on the server</li>
+          <li>All personal data locks and deletes itself the night after the event</li>
+          <li>Sheets export uses the narrow <code>drive.file</code> scope</li>
+        </ul>
+        <h3>Built with</h3>
+        <p class="chips-row">
+          <span>JavaScript (ES modules, no framework)</span><span>HTML / CSS</span><span>Firebase Auth</span>
+          <span>Cloud Firestore</span><span>Google Sheets API</span><span>Netlify</span><span>GitHub</span>
+        </p>
+      </div>
+    </div>
+    <p class="about-try">
+      <b>Try it:</b> sign in with the demo button, tick a few boxes, open <i>Summary (charts)</i> and the <i>Manual</i>.
+      Open this page in <b>two tabs</b> to watch changes sync live. In this demo the data lives only in your browser and
+      the export downloads a CSV. <b>Reset demo</b> puts everything back.
+    </p>
+    </div>
+    <div class="only-th">
+    <p class="about-lead">
+      เว็บเช็คชื่อแบบเรียลไทม์ที่ทำให้งาน <b>First Drink</b> งานรับน้องของมหาวิทยาลัย ผู้เข้าร่วม 120+ คน
+      ทีมงานหลายคนติ๊กเช็คชื่อจากมือถือของตัวเอง และทุกเครื่องเห็นการเปลี่ยนแปลงทันที
+      เป้าหมายคือ ไม่มีใครกลับจากงานโดยไม่มีคนรู้ และคนที่ต้องดูแลพิเศษถูกมองเห็นได้ง่าย
+    </p>
+    <p class="muted small"><b>คนในเดโมนี้เป็นข้อมูลสมมติทั้งหมด</b></p>
+    <div class="about-grid">
+      <div>
+        <h3>ทำอะไรได้บ้าง</h3>
+        <ul>
+          <li>รายชื่อเดียวกันทุกเครื่องแบบเรียลไทม์: มาแล้ว / กำลังกลับ / กลับแล้ว</li>
+          <li>ค้นหาและกรองตามระดับการดื่ม แพ้/เฝ้าระวัง ที่พัก เพศ และสถานะ</li>
+          <li>ID สีประจำตัวทุกคน เช่น <code>AR1M-007</code> (แพ้ · ระดับการดื่ม · ที่พัก · เพศ · หมายเลข)</li>
+          <li>จัดหอพักเป็นโซนรอบมหาวิทยาลัยจากขอบเขตบนแผนที่ และทีมงานแก้ได้</li>
+          <li>ตัวนับสด กราฟวงกลม และคู่มือการใช้งาน</li>
+          <li>ส่งออกเป็น Google Sheet ที่จัดรูปแบบแล้วในคลิกเดียว ใช้สำรองตอนเน็ตล่ม</li>
+          <li>นำเข้าไฟล์ .xlsx จาก Google Forms อ่านไฟล์ในเบราว์เซอร์เลย</li>
+        </ul>
+      </div>
+      <div>
+        <h3>ออกแบบให้ปลอดภัยและเป็นส่วนตัว</h3>
+        <ul>
+          <li>เข้าสู่ระบบด้วย Google และเฉพาะอีเมลที่ผู้ดูแลอนุญาตเท่านั้นที่เห็นข้อมูล</li>
+          <li>กฎความปลอดภัยของ Firestore ตรวจสิทธิ์ ฟิลด์ที่อนุญาต และชนิดข้อมูลบนเซิร์ฟเวอร์</li>
+          <li>ข้อมูลส่วนตัวทั้งหมดถูกปิดและลบอัตโนมัติในคืนหลังจบงาน</li>
+          <li>การส่งออก Sheet ใช้สิทธิ์แคบ <code>drive.file</code> เท่านั้น</li>
+        </ul>
+        <h3>เครื่องมือที่ใช้</h3>
+        <p class="chips-row">
+          <span>JavaScript (ES modules ไม่ใช้เฟรมเวิร์ก)</span><span>HTML / CSS</span><span>Firebase Auth</span>
+          <span>Cloud Firestore</span><span>Google Sheets API</span><span>Netlify</span><span>GitHub</span>
+        </p>
+      </div>
+    </div>
+    <p class="about-try">
+      <b>ลองใช้:</b> กดเข้าสู่ระบบด้วยบัญชีเดโม ลองติ๊กช่องต่าง ๆ เปิดแท็บ <i>สรุป (กราฟ)</i> และ <i>คู่มือ</i>
+      เปิดหน้านี้ <b>2 แท็บ</b> เพื่อดูการซิงก์แบบเรียลไทม์ ในเดโมข้อมูลเก็บในเบราว์เซอร์ของคุณเท่านั้น
+      และปุ่มส่งออกจะดาวน์โหลดไฟล์ CSV · กด <b>รีเซ็ตเดโม</b> เพื่อเริ่มใหม่
+    </p>
+    </div>
+  </details>
+
+  <section id="gate" class="lock card" hidden>
+    <h2 id="gateTitle">เข้าสู่ระบบ</h2>
+    <p id="gateText" class="muted"></p>
+    <button id="signInBtn" type="button" class="primary google" hidden>เข้าสู่ระบบ (บัญชีเดโม)</button>
+    <button id="gateSignOut" type="button" hidden>ออกจากระบบ / ใช้บัญชีอื่น</button>
+    <p id="gateMsg" class="lock-msg" role="alert"></p>
+  </section>
+
+  <div id="banner" class="banner" hidden></div>
+
+  <section class="stats" aria-label="ภาพรวม">
+    <div><b id="stTotal">0</b><span>ทั้งหมด</span></div>
+    <div><b id="stArrived">0</b><span>มาแล้ว</span><i class="meter" aria-hidden="true"><i id="stMeter"></i></i></div>
+    <div><b id="stInside">0</b><span>อยู่ในงาน</span></div>
+    <div><b id="stLeaving">0</b><span>กำลังกลับ</span></div>
+    <div><b id="stHome">0</b><span>กลับแล้ว</span></div>
+    <div><b id="stNot">0</b><span>ยังไม่มา</span></div>
+  </section>
+
+  <nav class="tabs" role="tablist">
+    <button type="button" role="tab" data-tab="list" aria-selected="true">รายชื่อ</button>
+    <button type="button" role="tab" data-tab="charts" aria-selected="false">สรุป (กราฟ)</button>
+    <button type="button" role="tab" data-tab="staff" aria-selected="false" id="staffTabBtn" hidden>ทีมงาน</button>
+    <button type="button" role="tab" data-tab="guide" aria-selected="false">คู่มือ</button>
+  </nav>
+
+  <main>
+    <section id="tab-list" class="card">
+      <details id="idGuide" class="id-guide" open>
+        <summary>วิธีอ่าน ID <span class="muted small">(แตะเพื่อซ่อน/แสดง)</span></summary>
+        <div data-id-legend></div>
+        <button type="button" id="openManual" class="linklike">อ่านคู่มือฉบับเต็ม →</button>
+      </details>
+      <div class="filters">
+        <input id="search" type="search" placeholder="ค้นหา ID / ชื่อ / นามสกุล / ชื่อเล่น / รหัส / ชาย / หญิง / ระดับการดื่ม…" aria-label="ค้นหา">
+        <div class="filter-row">
+          <select id="fGender" aria-label="เพศ">
+            <option value="">ทุกเพศ</option>
+            <option value="ชาย">ชาย</option>
+            <option value="หญิง">หญิง</option>
+          </select>
+          <select id="fStatus" aria-label="สถานะ">
+            <option value="">ทุกสถานะ</option>
+            <option value="not">ยังไม่มา</option>
+            <option value="inside">มาแล้ว · ยังไม่กลับ</option>
+            <option value="arrived">มาแล้ว (ทั้งหมด)</option>
+            <option value="leaving">กำลังกลับ</option>
+            <option value="home">กลับแล้ว</option>
+          </select>
+          <select id="fZone" aria-label="ที่พัก">
+            <option value="">ทุกที่พัก</option>
+            <option value="1">1 · หอใน</option>
+            <option value="2">2 · ใกล้ KMITL</option>
+            <option value="3">3 · ไม่ใกล้</option>
+            <option value="?">ยังไม่แน่ใจที่พัก</option>
+          </select>
+        </div>
+        <div class="chips" id="drinkChips" aria-label="ระดับการดื่ม">
+          <button type="button" class="chip lv-ดื่มมาก" data-level="ดื่มมาก" aria-pressed="false">ดื่มมาก</button>
+          <button type="button" class="chip lv-ดื่มกลาง" data-level="ดื่มกลาง" aria-pressed="false">ดื่มกลาง</button>
+          <button type="button" class="chip lv-ดื่มน้อย" data-level="ดื่มน้อย" aria-pressed="false">ดื่มน้อย</button>
+          <button type="button" class="chip lv-ไม่ดื่ม" data-level="ไม่ดื่ม" aria-pressed="false">ไม่ดื่ม</button>
+        </div>
+        <div class="chips" id="watchChips" aria-label="แพ้/เฝ้าระวัง">
+          <button type="button" class="chip" data-watch="" aria-pressed="true">ทั้งหมด</button>
+          <button type="button" class="chip watch" data-watch="yes" aria-pressed="false">แพ้/เฝ้าระวัง</button>
+          <button type="button" class="chip" data-watch="no" aria-pressed="false">ไม่มีแพ้/เฝ้าระวัง</button>
+          <button type="button" id="clearFilters" class="linklike">ล้างตัวกรอง</button>
+        </div>
+        <p id="resultCount" class="muted small"></p>
+      </div>
+
+      <ul id="people" class="people"></ul>
+      <p id="empty" class="empty" hidden></p>
+    </section>
+
+    <section id="tab-charts" class="card" hidden>
+      <label class="inline"><input type="checkbox" id="chartsUseFilters"> ใช้ตัวกรองจากหน้ารายชื่อด้วย</label>
+      <div class="charts">
+        <figure class="chart" id="chDrink"></figure>
+        <figure class="chart" id="chWatch"></figure>
+        <figure class="chart" id="chStatus"></figure>
+        <figure class="chart" id="chGender"></figure>
+      </div>
+    </section>
+    <section id="tab-staff" class="card" hidden>
+      <h2>ทีมงานที่เข้าใช้ได้</h2>
+      <p class="muted small">เฉพาะอีเมลในรายการนี้ที่เข้าสู่ระบบด้วย Google แล้วเห็นข้อมูลได้ ลบสิทธิ์แล้วจะเข้าไม่ได้ทันที</p>
+      <form id="staffForm" class="lock-row">
+        <input id="staffEmail" type="email" placeholder="อีเมล Gmail ของทีมงาน" aria-label="อีเมลทีมงาน" autocomplete="off">
+        <button type="submit" class="primary">เพิ่ม</button>
+      </form>
+      <p id="staffMsg" class="lock-msg"></p>
+      <ul id="staffList" class="staff-list"></ul>
+      <p class="muted small">ข้อมูลทั้งหมด (รายชื่อ + รายชื่อทีมงาน) จะถูกปิดและลบอัตโนมัติ 20/12/2026 เวลา 00:00</p>
+    </section>
+    <section id="tab-guide" class="card manual" hidden>
+      <div class="only-th">
+      <h2>คู่มือการใช้งาน First Drink · เช็คชื่อ</h2>
+      <p class="muted">สำหรับทีมงานทุกคน · ข้อมูลทุกอย่างอัปเดตพร้อมกันทุกเครื่องทันที</p>
+
+      <nav class="toc">
+        <a href="#m-start">1. เข้าสู่ระบบ</a>
+        <a href="#m-id">2. ID ประจำตัว</a>
+        <a href="#m-find">3. ค้นหาและกรอง</a>
+        <a href="#m-check">4. เช็คชื่อ มาแล้ว / กำลังกลับ / กลับแล้ว</a>
+        <a href="#m-detail">5. ข้อมูลเพิ่มเติม</a>
+        <a href="#m-stay">6. แก้ที่พัก</a>
+        <a href="#m-charts">7. สรุป (กราฟ)</a>
+        <a href="#m-export">8. ส่งออก Google Sheet</a>
+        <a href="#m-admin">9. สำหรับผู้ดูแล</a>
+        <a href="#m-privacy">10. ความปลอดภัยและการลบข้อมูล</a>
+        <a href="#m-faq">11. ปัญหาที่พบบ่อย</a>
+      </nav>
+
+      <h3 id="m-start">1. เข้าสู่ระบบ</h3>
+      <ol>
+        <li>เปิดลิงก์เว็บ แล้วกด <b>เข้าสู่ระบบด้วย Google</b></li>
+        <li>ใช้ Gmail ที่ผู้ดูแลเพิ่มไว้ในรายชื่อทีมงานเท่านั้น ถ้าขึ้นว่า “ไม่มีสิทธิ์” ให้ส่งอีเมลของคุณให้ผู้ดูแลเพิ่มก่อน</li>
+        <li>มุมบนจะเห็นสถานะ <b>ออนไลน์</b> (จุดเขียว) แปลว่าข้อมูลเชื่อมกับทุกเครื่องแล้ว</li>
+        <li>ใช้เครื่องคนอื่นเสร็จ ให้กด <b>ออกจากระบบ</b> ทุกครั้ง</li>
+      </ol>
+
+      <h3 id="m-id">2. ID ประจำตัว</h3>
+      <p>ทุกคนมี ID แบบนี้อยู่หน้าชื่อ อ่านจากซ้ายไปขวา 5 ส่วน:</p>
+      <div data-id-legend></div>
+      <ul>
+        <li><b>ตัวอักษร 4 ตัวแรกเปลี่ยนได้</b> ถ้าข้อมูลเปลี่ยน เช่น ทำเครื่องหมายเฝ้าระวังเพิ่ม N จะกลายเป็น A</li>
+        <li><b>หมายเลขท้ายไม่เปลี่ยน</b> ใช้เรียก/จดแทนชื่อได้ เช่น “น้อง 042”</li>
+        <li>ตัว <b>X</b> = ข้อมูลนั้นไม่ได้กรอกในแบบฟอร์ม · <b>???</b> = ยังไม่ได้รับหมายเลข (ผู้ดูแลต้องเปิดเว็บสักครั้ง)</li>
+        <li>เอาเมาส์ชี้ / แตะค้างที่ ID เพื่อดูคำแปลเต็ม</li>
+      </ul>
+      <p class="tip"><b>ใช้ยังไงหน้างาน:</b> เห็น <span class="code"><span class="c-w on">A</span><span class="c-d lv-ดื่มมาก">R</span></span> = แพ้/เฝ้าระวัง และดื่มมาก → ให้คนดูแลใกล้ชิด · เลข 3 = บ้านไกล → เช็คการเดินทางกลับก่อนปล่อย</p>
+
+      <h3 id="m-find">3. ค้นหาและกรอง</h3>
+      <ul>
+        <li><b>ช่องค้นหา:</b> พิมพ์ชื่อ นามสกุล ชื่อเล่น รหัสนักศึกษา หรือ ID ได้ เช่น <code>AR</code>, <code>1F</code>, <code>042</code>, <code>ใกล้</code></li>
+        <li><b>ทุกเพศ / ทุกสถานะ / ทุกที่พัก:</b> เลือกเพื่อดูเฉพาะกลุ่ม เช่น สถานะ “อยู่ในงาน” = มาแล้วแต่ยังไม่กลับ</li>
+        <li><b>ปุ่มสีระดับการดื่ม:</b> กดได้หลายสีพร้อมกัน</li>
+        <li><b>แพ้/เฝ้าระวัง:</b> ดูเฉพาะคนที่ต้องดูแลพิเศษ</li>
+        <li><b>ยังไม่แน่ใจที่พัก:</b> คนที่ระบบเดาที่พักไม่ได้ ควรถามแล้วแก้ (ดูข้อ 6)</li>
+        <li>กด <b>ล้างตัวกรอง</b> เพื่อกลับมาดูทุกคน</li>
+      </ul>
+
+      <h3 id="m-check">4. เช็คชื่อ มาแล้ว / กำลังกลับ / กลับแล้ว</h3>
+      <ol>
+        <li>หาชื่อ แล้วติ๊กช่อง <b>มาแล้ว</b> ตอนน้องมาถึง</li>
+        <li>ตอนน้องออกจากงาน ติ๊ก <b>กำลังกลับ</b> (แถวจะเป็นสีส้ม = อยู่ระหว่างเดินทาง)</li>
+        <li>เมื่อน้องถึงที่พักแล้ว (หรือแจ้งว่าถึงแล้ว) ติ๊ก <b>กลับแล้ว</b></li>
+        <li>ติ๊ก “กำลังกลับ” หรือ “กลับแล้ว” ระบบจะติ๊ก “มาแล้ว” ให้อัตโนมัติ · เอา “มาแล้ว” ออก จะเอาอีกสองช่องออกด้วย</li>
+        <li>ใต้ชื่อจะบันทึกเวลาและชื่อทีมงานที่ติ๊ก ทุกเครื่องเห็นทันที</li>
+        <li>ติ๊กผิด กดซ้ำเพื่อเอาออกได้</li>
+      </ol>
+      <p class="tip">การ์ดตัวเลขด้านบน (ทั้งหมด / มาแล้ว / อยู่ในงาน / กำลังกลับ / กลับแล้ว / ยังไม่มา) ใช้นับคนก่อนปิดงานได้ — ก่อนแยกย้าย “อยู่ในงาน” ควรเป็น 0 และก่อนทีมงานเลิก “กำลังกลับ” ควรเป็น 0 (ทุกคนถึงที่พักแล้ว) · เลือกสถานะ “กำลังกลับ” เพื่อดูรายชื่อคนที่ยังเดินทางอยู่</p>
+
+      <h3 id="m-detail">5. ข้อมูลเพิ่มเติม</h3>
+      <p>กด <b>▸ ข้อมูลเพิ่มเติม</b> ใต้ชื่อ เพื่อดูเบอร์โทร เบอร์ผู้ปกครอง โรคประจำตัว ยา/อาหารที่แพ้ กรุ๊ปเลือด ที่พัก และรูมเมท — แตะเบอร์โทรเพื่อโทรออกได้เลย</p>
+      <ul>
+        <li><b>ทำเครื่องหมาย แพ้/เฝ้าระวัง ด้วยมือ:</b> ติ๊กเมื่อเห็นว่าน้องควรถูกดูแลเป็นพิเศษระหว่างงาน (คนที่แจ้งแพ้แอลกอฮอล์ในฟอร์มจะถูกนับอัตโนมัติอยู่แล้ว)</li>
+      </ul>
+
+      <h3 id="m-stay">6. แก้ที่พัก (ตัวเลขที่ 3 ใน ID)</h3>
+      <ul>
+        <li><b>1 หอใน</b> = หอพักใน สจล.</li>
+        <li><b>2 ใกล้</b> = ในกรอบพื้นที่รอบ สจล. (ซอยบ้านกลางสวน – ซอยเกกีงาม 1, ซอยฉลองกรุง 1 – คลองประเวศบุรีรมย์)</li>
+        <li><b>3 ไม่ใกล้</b> = นอกกรอบ บ้าน หรือคอนโดไกล</li>
+      </ul>
+      <ol>
+        <li>ระบบเดาจากชื่อหอที่น้องกรอก ถ้าไม่แน่ใจจะมีป้ายส้ม <span class="tag zone unsure">ตรวจสอบที่พัก</span></li>
+        <li>เปิด <b>ข้อมูลเพิ่มเติม</b> → เลือก <b>ที่พักสำหรับ ID</b> เป็น 1, 2 หรือ 3</li>
+        <li>ID เปลี่ยนให้ทุกเครื่องทันที · อยากให้ระบบเดาเองเหมือนเดิม เลือก “อัตโนมัติ”</li>
+      </ol>
+
+      <h3 id="m-charts">7. สรุป (กราฟ)</h3>
+      <p>แท็บ <b>สรุป (กราฟ)</b> แสดงสัดส่วนระดับการดื่ม แพ้/เฝ้าระวัง สถานะ และเพศ — ติ๊ก “ใช้ตัวกรองจากหน้ารายชื่อด้วย” เพื่อดูกราฟเฉพาะกลุ่มที่กรองไว้</p>
+
+      <h3 id="m-export">8. ส่งออก Google Sheet (สำรองฉุกเฉิน)</h3>
+      <ol>
+        <li>กด <b>ส่งออก Google Sheet</b> ด้านบน แล้วอนุญาตบัญชี Google</li>
+        <li>ระบบสร้างชีตใน Drive <b>ของคุณเอง</b> มี ID ช่องติ๊กมาแล้ว/กำลังกลับ/กลับแล้ว และสรุปยอด</li>
+        <li>กดซ้ำครั้งต่อไปจะอัปเดตชีตเดิม ไม่สร้างใหม่</li>
+        <li>ใช้เมื่อเว็บมีปัญหา หรือเน็ตหลุด — เปิดชีตแล้วติ๊กต่อได้เลย</li>
+      </ol>
+      <p class="tip warn">ชีตมีข้อมูลส่วนตัวของน้อง ห้ามแชร์ต่อ และ <b>ลบทิ้งหลังจบงาน</b></p>
+
+      <h3 id="m-admin">9. สำหรับผู้ดูแล</h3>
+      <ul>
+        <li><b>แท็บทีมงาน:</b> เพิ่ม/ลบ Gmail ของทีมงาน ลบแล้วคนนั้นเข้าไม่ได้ทันที</li>
+        <li><b>นำเข้า .xlsx:</b> อัปเดตรายชื่อจากไฟล์ตอบแบบฟอร์มใหม่ การติ๊กที่ทำไว้ไม่หาย และหมายเลข ID ไม่เปลี่ยน</li>
+        <li><b>หมายเลข ID ใหม่:</b> คนที่เพิ่มเข้ามาจะได้เลขต่อท้ายอัตโนมัติเมื่อผู้ดูแลเปิดเว็บ</li>
+      </ul>
+
+      <h3 id="m-privacy">10. ความปลอดภัยและการลบข้อมูล</h3>
+      <ul>
+        <li>เข้าได้เฉพาะ Gmail ที่อยู่ในรายชื่อทีมงาน</li>
+        <li>ห้ามแคปหน้าจอข้อมูลส่วนตัว (เบอร์ โรค ยา) ไปส่งในกลุ่มแชท</li>
+        <li>วันงาน <b>19/12/2026</b> · ระบบปิดและลบข้อมูลอัตโนมัติ <b>20/12/2026 เวลา 00:00</b></li>
+        <li>หลังงาน ให้ลบชีตที่ส่งออก และไฟล์ .xlsx ที่ดาวน์โหลดไว้</li>
+      </ul>
+
+      <h3 id="m-faq">11. ปัญหาที่พบบ่อย</h3>
+      <dl class="faq">
+        <dt>ขึ้น “ออฟไลน์” / จุดไม่เขียว</dt>
+        <dd>ติ๊กต่อได้ ระบบจะส่งข้อมูลเมื่อเน็ตกลับมา อย่าปิดหน้าเว็บจนกว่าจะออนไลน์อีกครั้ง</dd>
+        <dt>หาชื่อไม่เจอ</dt>
+        <dd>กด “ล้างตัวกรอง” ก่อน แล้วลองค้นด้วยชื่อเล่นหรือหมายเลข ID</dd>
+        <dt>ID ลงท้ายด้วย ???</dt>
+        <dd>ผู้ดูแลยังไม่ได้เปิดเว็บหลังเพิ่มรายชื่อ — แจ้งผู้ดูแลให้เปิดเว็บสักครั้ง</dd>
+        <dt>เข้าระบบไม่ได้ / ไม่มีสิทธิ์</dt>
+        <dd>ตรวจว่าใช้ Gmail ที่ถูกเพิ่มไว้ ถ้าใช่ ให้กด “ออกจากระบบ / ใช้บัญชีอื่น” แล้วเข้าใหม่</dd>
+      </dl>
+      </div>
+      <div class="only-en">
+      <h2>User manual · First Drink check-in</h2>
+      <p class="muted">For all staff · every change shows up on every device at once</p>
+
+      <nav class="toc">
+        <a href="#e-start">1. Signing in</a>
+        <a href="#e-id">2. The personal ID</a>
+        <a href="#e-find">3. Search and filters</a>
+        <a href="#e-check">4. Arrived / On the way home / Home</a>
+        <a href="#e-detail">5. More details</a>
+        <a href="#e-stay">6. Fixing where someone stays</a>
+        <a href="#e-charts">7. Summary (charts)</a>
+        <a href="#e-export">8. Export to Google Sheet</a>
+        <a href="#e-admin">9. For the admin</a>
+        <a href="#e-privacy">10. Privacy and data deletion</a>
+        <a href="#e-faq">11. Common problems</a>
+      </nav>
+
+      <h3 id="e-start">1. Signing in</h3>
+      <ol>
+        <li>Open the link and press <b>Sign in with Google</b>.</li>
+        <li>Use a Gmail address the admin has added to the staff list. If it says “No access”, send your email to the admin first.</li>
+        <li>The top of the page shows <b>Online</b> with a green dot when you are connected to every other device.</li>
+        <li>On someone else's phone, always press <b>Sign out</b> when you're done.</li>
+      </ol>
+
+      <h3 id="e-id">2. The personal ID</h3>
+      <p>Everyone has an ID like this in front of their name. Read it left to right, in five parts:</p>
+      <div data-id-legend></div>
+      <ul>
+        <li><b>The first four characters can change</b> when details change: marking someone for watch turns N into A.</li>
+        <li><b>The number at the end never changes</b>, so staff can use it instead of a name, e.g. “number 042”.</li>
+        <li><b>X</b> means that detail wasn't given in the form · <b>???</b> means no number yet (the admin needs to open the site once).</li>
+        <li>Hover over or long-press an ID to see it spelled out.</li>
+      </ul>
+      <p class="tip"><b>At the event:</b> <span class="code"><span class="c-w on">A</span><span class="c-d lv-ดื่มมาก">R</span></span> means allergy/watch and heavy drinker → keep someone close to them · a 3 means they live far away → check how they're getting home before they leave.</p>
+
+      <h3 id="e-find">3. Search and filters</h3>
+      <ul>
+        <li><b>Search box:</b> name, surname, nickname, student ID or ID code, e.g. <code>AR</code>, <code>1F</code>, <code>042</code>.</li>
+        <li><b>Gender / status / stay:</b> narrow the list, e.g. status “Arrived · not left yet”.</li>
+        <li><b>Drink-level colours:</b> you can pick several at once.</li>
+        <li><b>Allergy/watch:</b> only the people who need extra care.</li>
+        <li><b>Stay not confirmed:</b> people whose dorm couldn't be placed automatically; ask them and fix it (see 6).</li>
+        <li><b>Clear filters</b> shows everyone again.</li>
+      </ul>
+
+      <h3 id="e-check">4. Arrived / On the way home / Home</h3>
+      <ol>
+        <li>Find the person and tick <b>Arrived</b> when they get to the event.</li>
+        <li>Tick <b>On the way home</b> when they leave; the row turns orange while they travel.</li>
+        <li>Tick <b>Home</b> once they reach where they're staying (or tell you they have).</li>
+        <li>Ticking “On the way home” or “Home” also ticks “Arrived”. Unticking “Arrived” clears the other two.</li>
+        <li>Each box records the time and which staff member ticked it, and every device sees it at once. Tap again to undo.</li>
+      </ol>
+      <p class="tip">The counters at the top add up the whole event: before the event ends “At the event” should be 0, and before staff go home “On the way home” should be 0 too.</p>
+
+      <h3 id="e-detail">5. More details</h3>
+      <p>Press <b>▸ More details</b> under a name for phone numbers, parent's phone, medical conditions, allergies, blood type, where they're staying and their roommate. Tap a phone number to call.</p>
+      <ul><li><b>Mark as allergy/watch manually</b> when someone needs extra attention during the event. People who reported an alcohol allergy in the form are already counted.</li></ul>
+
+      <h3 id="e-stay">6. Fixing where someone stays (the 3rd character)</h3>
+      <ul>
+        <li><b>1 Campus dorm</b> · <b>2 Near campus</b> (inside the area marked on the map) · <b>3 Not near</b> (outside it, home, or a condo further away).</li>
+        <li>The site guesses from the dorm name; when unsure it shows an orange <span class="tag zone unsure">check stay</span> tag.</li>
+        <li>Open <b>More details</b> → <b>Stay for the ID</b> and choose 1, 2 or 3. Choose “Automatic” to let the site guess again.</li>
+      </ul>
+
+      <h3 id="e-charts">7. Summary (charts)</h3>
+      <p>Pie charts of drink level, allergy/watch, status and gender. Tick “Also apply the list filters” to chart only the filtered group.</p>
+
+      <h3 id="e-export">8. Export to Google Sheet (backup)</h3>
+      <ol>
+        <li>Press <b>Export to Google Sheet</b> and allow access to your Google account.</li>
+        <li>A sheet is created in <b>your own</b> Drive with the IDs, tick boxes and totals; exporting again updates the same sheet.</li>
+        <li>If the site or the internet fails, keep ticking in the sheet.</li>
+      </ol>
+      <p class="tip warn">The sheet holds personal data: don't share it, and <b>delete it after the event</b>. (In this demo, export downloads a CSV instead.)</p>
+
+      <h3 id="e-admin">9. For the admin</h3>
+      <ul>
+        <li><b>Staff tab:</b> add or remove staff Gmail addresses; removed staff lose access at once.</li>
+        <li><b>Import .xlsx:</b> update the list from the Google Forms responses. Ticks already made and ID numbers are kept.</li>
+        <li><b>New people</b> get the next ID number automatically when the admin opens the site.</li>
+      </ul>
+
+      <h3 id="e-privacy">10. Privacy and data deletion</h3>
+      <ul>
+        <li>Only Gmail addresses on the staff list can sign in.</li>
+        <li>Don't screenshot personal details (phones, conditions, medication) into group chats.</li>
+        <li>The site locks and deletes all data automatically at midnight after the event.</li>
+      </ul>
+
+      <h3 id="e-faq">11. Common problems</h3>
+      <dl class="faq">
+        <dt>It says “Offline”</dt><dd>Keep ticking; changes are sent when the connection comes back. Don't close the page until it's online again.</dd>
+        <dt>I can't find a name</dt><dd>Press “Clear filters”, then search by nickname or ID number.</dd>
+        <dt>The ID ends in ???</dt><dd>The admin hasn't opened the site since the list was imported. Ask them to open it once.</dd>
+        <dt>I can't sign in</dt><dd>Check you're using the Gmail address that was added. If so, press “Sign out / use another account” and try again.</dd>
+      </dl>
+      </div>
+    </section>
+  </main>
+
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
